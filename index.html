@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Deal Hunter | Daily Updates</title>
+    <style>
+        /* --- CSS: THE LOOK --- */
+        :root {
+            --primary: #2563eb;
+            --accent: #f59e0b;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            color: var(--dark);
+        }
+
+        /* Header & Nav */
+        header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+
+        h1 { margin: 0; font-weight: 800; letter-spacing: -1px; }
+        .subtitle { color: #94a3b8; font-size: 0.9rem; margin-top: 5px; }
+        
+        #timer {
+            font-family: monospace;
+            background: rgba(255,255,255,0.1);
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: inline-block;
+            font-size: 0.9rem;
+        }
+
+        nav {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 2px solid #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: var(--dark);
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* The Grid */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .deal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Card Design */
+        .card {
+            background: var(--glass);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+
+        .card-header {
+            background: var(--primary);
+            padding: 0.5rem 1rem;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card-body { padding: 1.5rem; flex-grow: 1; }
+        
+        .company-name {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .deal-title {
+            font-size: 1.25rem;
+            margin: 0.5rem 0;
+            font-weight: 800;
+            color: var(--dark);
+        }
+
+        .deal-meta {
+            font-size: 0.9rem;
+            color: #16a34a; /* Green */
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        /* Interaction Area */
+        .card-footer {
+            padding: 1rem;
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .coupon-box {
+            display: flex;
+            gap: 10px;
+        }
+
+        .code-display {
+            flex: 1;
+            background: white;
+            border: 2px dashed #cbd5e1;
+            padding: 10px;
+            text-align: center;
+            font-family: monospace;
+            font-weight: bold;
+            border-radius: 6px;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .code-display.copied::after {
+            content: "COPIED!";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #16a34a;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .visit-btn {
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+        
+        .visit-btn:hover { background: var(--primary); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Global Deal Hunter</h1>
+        <div class="subtitle">Aggregating discounts daily. Next update in:</div>
+        <div id="timer">Loading timer...</div>
+    </header>
+
+    <nav id="category-nav">
+        <button class="filter-btn active" onclick="filterDeals('all')">All Deals</button>
+        <button class="filter-btn" onclick="filterDeals('electronics')">Electronics</button>
+        <button class="filter-btn" onclick="filterDeals('fashion')">Fashion</button>
+        <button class="filter-btn" onclick="filterDeals('software')">Software</button>
+    </nav>
+
+    <div class="container">
+        <div class="deal-grid" id="grid">
+            </div>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT: THE BRAIN --- */
+
+        // 1. THE DATA (This replaces the database)
+        // In a real scenario, you'd edit this list or fetch it from a JSON file.
+        const dealsDatabase = [
+            { id: 1, company: "Amazon", category: "electronics", title: "50% Off Wireless Headphones", code: "AUDIO50", link: "#" },
+            { id: 2, company: "Nike", category: "fashion", title: "Summer Collection Clearance", code: "SUMMER24", link: "#" },
+            { id: 3, company: "Adobe", category: "software", title: "2 Months Free Creative Cloud", code: "CREATE2", link: "#" },
+            { id: 4, company: "Samsung", category: "electronics", title: "Galaxy Tab S9 Discount", code: "GALAXY10", link: "#" },
+            { id: 5, company: "ASOS", category: "fashion", title: "20% Off Everything", code: "HI20", link: "#" },
+            { id: 6, company: "NordVPN", category: "software", title: "68% Off 2-Year Plan", code: "SECURE68", link: "#" },
+            { id: 7, company: "Sony", category: "electronics", title: "Bravia 4K TV Sale", code: "VISION4K", link: "#" },
+        ];
+
+        // 2. LOGIC: Daily Seed Generator
+        // This simulates a "Refresh" at 00:00 without a server.
+        // It uses the current Date String as a key. If the date changes, the "Random" deals shuffle.
+        function getDailyDeals() {
+            const today = new Date().toDateString();
+            const storedDate = localStorage.getItem('guru_last_visit');
+            
+            // If it's a new day, we could shuffle the array or fetch new data
+            if (storedDate !== today) {
+                console.log("New Day! Refreshing deals...");
+                localStorage.setItem('guru_last_visit', today);
+                // Shuffle logic (Fisher-Yates) to simulate new order
+                for (let i = dealsDatabase.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [dealsDatabase[i], dealsDatabase[j]] = [dealsDatabase[j], dealsDatabase[i]];
+                }
+            }
+            return dealsDatabase;
+        }
+
+        // 3. RENDER: Put content on the screen
+        function renderDeals(filter) {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = ''; // Clear current
+            
+            const deals = getDailyDeals();
+            
+            deals.forEach(deal => {
+                if (filter === 'all' || deal.category === filter) {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span>${deal.category.toUpperCase()}</span>
+                            <span>VERIFIED TODAY</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="company-name">${deal.company}</div>
+                            <div class="deal-title">${deal.title}</div>
+                            <div class="deal-meta">Update: 00:00 UTC</div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="coupon-box">
+                                <div class="code-display" onclick="copyToClipboard(this, '${deal.code}')">
+                                    Click to Copy
+                                </div>
+                                <a href="${deal.link}" target="_blank" class="visit-btn">GO</a>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+        }
+
+        // 4. INTERACTION: Filter Buttons
+        function filterDeals(category) {
+            // Update active button visual
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            renderDeals(category);
+        }
+
+        // 5. UTILITY: Copy to Clipboard
+        function copyToClipboard(element, code) {
+            navigator.clipboard.writeText(code).then(() => {
+                element.classList.add('copied');
+                setTimeout(() => {
+                    element.classList.remove('copied');
+                    element.innerText = code; // Show code after copy
+                }, 2000);
+            });
+        }
+
+        // 6. TIMER: Count down to 00:00
+        function updateTimer() {
+            const now = new Date();
+            const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            const diff = tomorrow - now;
+            
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            document.getElementById('timer').innerText = 
+                `${hours}h ${minutes}m ${seconds}s until refresh`;
+        }
+
+        // Initialize
+        setInterval(updateTimer, 1000);
+        renderDeals('all');
+
+    </script>
+</body>
+</html>
